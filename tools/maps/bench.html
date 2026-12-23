@@ -1,0 +1,95 @@
+<!doctype html>
+<style>body { margin: 0; }</style>
+<script type="module">
+  /* The game without the game: built on a captured shape or a kit, seen along a captured run. */
+  import * as THREE from 'three';
+  import { buildLook, inTheLight, makeCar, partsFrom, readKit } from '/src/look/index.ts';
+  import { PostProcess } from '/src/post.ts';
+
+  const file = await (await fetch('/shape.data')).arrayBuffer();
+  const run = await (await fetch('/run.json')).json();
+  const view4 = new DataView(file);
+  let parts;
+  let map = new URLSearchParams(location.search).get('map');
+  /* where Stadium's car has its wheels, until a kit says so */
+  let wheels = [[0.863, 0.3525, 1.782, 0.364], [-0.863, 0.3525, 1.782, 0.364], [-0.885, 0.3525, -1.2055, 0.364], [0.885, 0.3525, -1.2055, 0.364]];
+  if (view4.getUint32(0, true) === 0x54494b52) {
+    const kit = readKit(new Uint8Array(file));
+    parts = kit.pieces;
+    wheels = kit.wheels;
+    map ??= kit.header.name;
+  } else {
+    const n = view4.getUint32(0, true);
+    const meta = JSON.parse(new TextDecoder().decode(new Uint8Array(file, 4, n)));
+    const array = (Type, from, count) => new Type(file, 4 + n + from, count);
+    const pieces = meta
+      .filter((m) => m.kind === 'visual')
+      .map((m) => {
+        const g = new THREE.BufferGeometry();
+        g.setAttribute('position', new THREE.BufferAttribute(array(Float32Array, m.pos, m.count * 3), 3));
+        g.setAttribute('normal', new THREE.BufferAttribute(array(Float32Array, m.nor, m.count * 3), 3));
+        if (m.uv >= 0) g.setAttribute('uv', new THREE.BufferAttribute(array(Float32Array, m.uv, m.count * m.uvSize), m.uvSize));
+        g.setIndex(new THREE.BufferAttribute(array(Uint32Array, m.idx, m.tris * 3), 1));
+        return { picture: m.base, geometry: g, matrix: new THREE.Matrix4().fromArray(m.matrix) };
+      });
+    parts = await partsFrom(map, pieces);
+  }
+
+  const renderer = new THREE.WebGLRenderer({ preserveDrawingBuffer: true });
+  renderer.setSize(innerWidth, innerHeight);
+  document.body.append(renderer.domElement);
+  const scene = new THREE.Scene();
+  const began = performance.now();
+  /* the run's places, a tenth of a second apart: the arrows' way (look/way.ts) */
+  const path = Float32Array.from(run.filter((s, i) => i % 10 === 0 && s[0] > 0).flatMap((s) => [s[1], s[2], s[3]]));
+  const look = await buildLook(renderer, map, parts, { shadow: 4096, sky: 1024, trees: 1, mirror: 1024, path });
+  console.log('built in', Math.round(performance.now() - began), 'ms');
+  const sun = new THREE.DirectionalLight(look.sun.color, look.sun.strength);
+  sun.position.copy(look.sun.direction).multiplyScalar(1000);
+  const car = new THREE.Group();
+  const own = makeCar(car, wheels, (material, key, extra) => inTheLight(material, look.shadow, key, extra), { lamps: { value: 1.5 }, tail: { value: 0.35 } });
+  for (const m of own.reflective) m.envMap = look.environment;
+  renderer.shadowMap.enabled = true;
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(2048, 2048);
+  Object.assign(sun.shadow.camera, { left: -8, right: 8, top: 8, bottom: -8, near: 1, far: 90 });
+  sun.shadow.bias = -0.0006;
+  sun.shadow.normalBias = 0.035;
+  scene.add(look.dome, look.group, sun, sun.target, car);
+  const post = new PostProcess(renderer);
+  post.setHdr(true);
+  post.autoExposure = false;
+  Object.assign(post.settings, look.post, { motionBlur: 0 });
+  const camera = new THREE.PerspectiveCamera(60, innerWidth / innerHeight, 0.3, 50000);
+  const draw = () => {
+    sun.position.copy(car.position).addScaledVector(look.sun.direction, 40);
+    sun.target.position.copy(car.position);
+    look.update(window.seconds ?? 12, car);
+    camera.updateMatrixWorld();
+    look.reflect(scene, camera, [car]);
+    post.render(scene, camera);
+  };
+  /* from a place to a place */
+  window.view = (from, to, fov = 60) => {
+    camera.fov = fov;
+    camera.updateProjectionMatrix();
+    camera.position.set(...from);
+    camera.lookAt(...to);
+    draw();
+  };
+  /* as the player sees it, this far into the race (ms) */
+  window.ride = (ms, height = 2.9, back = 7) => {
+    const s = run.reduce((a, b) => (Math.abs(b[0] - ms) < Math.abs(a[0] - ms) ? b : a));
+    const at = new THREE.Vector3(s[1], s[2], s[3]);
+    const forward = new THREE.Vector3(s[4], s[5], s[6]);
+    const up = new THREE.Vector3(s[7], s[8], s[9]);
+    car.position.copy(at);
+    car.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(new THREE.Vector3().crossVectors(up, forward), up, forward));
+    camera.fov = 72;
+    camera.updateProjectionMatrix();
+    camera.position.copy(at).addScaledVector(forward, -back).add(new THREE.Vector3(0, height, 0));
+    camera.lookAt(at.clone().addScaledVector(forward, 12).add(new THREE.Vector3(0, 1, 0)));
+    draw();
+  };
+  Object.assign(window, { THREE, look, post, camera, ready: true });
+</script>

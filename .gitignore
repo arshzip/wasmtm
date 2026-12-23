@@ -1,0 +1,37 @@
+# Game files: never committed (copyrighted, multi-gigabyte)
+game-install/
+assets-src/
+*.pak
+*.bin
+*.exe
+*.dll
+run_without_auth/
+*.Replay.Gbx
+*.Replay.gbx
+*.Challenge.Gbx
+*.Challenge.gbx
+
+# Build output
+target/
+node_modules/
+dist/
+build/
+build-wasm/
+*.wasm
+
+# OS / editor
+.DS_Store
+
+# Site build (npm run build:site) and the upload record (npm run upload:game)
+site/
+.wrangler/
+
+# Tool-assisted runs downloaded by tests/tas.mjs
+.cache/
+
+# captured for tools/maps: the game's
+*-shape.data
+*-run.json
+
+# the maps the kits are made from (tools/maps/tracks.mjs): their thumbnails left out
+!tracks/*.Challenge.Gbx

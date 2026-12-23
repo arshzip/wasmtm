@@ -1,0 +1,2 @@
+kits/*.br binary -diff
+blocks/*.br binary -diff

@@ -1,0 +1,40 @@
+/* The track's colours. They are light: red, green, blue, one being white. The glows are factors; 1 is a lamp by day. */
+import type { Rgb } from '../../place';
+
+/* asphalt and concrete: the darkest and the lightest */
+export const ROAD: Rgb[] = [[0.075, 0.077, 0.085], [0.15, 0.152, 0.16]];
+export const LINE: Rgb = [0.76, 0.76, 0.76];
+/* the zones beside the road: the original's blue and white, no other colour near them */
+export const KERB: Rgb[] = [[0.012, 0.11, 0.58], [0.8, 0.79, 0.77]];
+/* the road's sides: below the light, and the striped one */
+export const BARRIER: Rgb[] = [[0.0118, 0.0118, 0.0118], [1.0, 0.259, 0.0097]];
+/* the great smooth shapes */
+export const SHELL: Rgb = [0.82, 0.8, 0.77];
+/* tall walls and undersides */
+export const DARK: Rgb = [0.3, 0.3, 0.295];
+/* blown-up walls, paving, trimmings */
+export const ACCENT: Rgb = [1.0, 0.2084, 0.0029];
+export const METAL: Rgb = [0.3, 0.31, 0.33];
+/* lines of light, boards */
+export const LIGHT: Rgb = [1.0, 0.45, 0.08];
+/* turbo arrows, lamps */
+export const LIGHT2: Rgb = [1.0, 0.45, 0.08];
+/* dirt: dark, light, and where it is driven on */
+export const EARTH: Rgb[] = [[0.5, 0.44, 0.36], [0.68, 0.62, 0.53], [0.8, 0.75, 0.67]];
+/* what grows on dirt, and the blown-up plants */
+export const PLANT: Rgb[] = [[0.08, 0.11, 0.04], [0.26, 0.28, 0.11]];
+/* shallow and deep */
+export const WATER: Rgb[] = [[0.07, 0.46, 0.5], [0.012, 0.11, 0.16]];
+/* START, FINISH, CHECKPOINT, MULTILAP, TURBO, plain: the ground, the letters, the trimmings */
+export const SIGNS: [string, string, string][] = [['#27272a', '#ffffff', '#ffb703'], ['#e85d04', '#ffffff', '#ffb703'], ['#27272a', '#ffffff', '#ffb703'], ['#27272a', '#ffffff', '#ffb703'], ['#e85d04', '#ffffff', '#ffb703'], ['#27272a', '#ffffff', '#ffb703']];
+export const WET: boolean = false;
+export const ROAD_GLOW: boolean = false;
+export const SHELL_STRIPE: boolean = false;
+export const BARRIER_GLOW: number = 1.875;
+export const WALL_GLOW: number = 0;
+export const INSIDE_GLOW: number = 0.95;
+export const SCREEN_GLOW: number = 1.3;
+export const TURBO_GLOW: number = 0.65;
+export const SIGN_GLOW: number = 0.7;
+export const LAMP_GLOW: number = 3.2;
+export const EARTH_GROWN: number = 0.15;

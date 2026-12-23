@@ -1,0 +1,27 @@
+{
+	"$schema": "https://unpkg.com/wrangler/config-schema.json",
+	// The web app (built by `npm run build:site` into site/tm/) at arsh.zip/tm,
+	// with its data (the maps' kits and the block library) in site/tm/data/.
+	// Only /tm/data/game-manifest, /tm/data/game/*, /tm/data/kits/*,
+	// /tm/data/shapes/* and /tm/data/library/* reach the Worker (worker/index.js); everything else is
+	// a static asset.
+	"name": "arshzip-tm",
+	"account_id": "6b87527e76f503776a2da05b19ff252d",
+	"compatibility_date": "2026-09-26",
+	"main": "worker/index.js",
+	"assets": {
+		"directory": "./site",
+		// the Worker reads the data through it (worker/site-files.js)
+		"binding": "ASSETS",
+		// /tm/ serves /tm/index.html, /tm redirects to /tm/
+		"html_handling": "auto-trailing-slash",
+		"not_found_handling": "none",
+		"run_worker_first": ["/tm/data/game-manifest", "/tm/data/game/*", "/tm/data/kits/*", "/tm/data/shapes/*", "/tm/data/library/*"]
+	},
+	"workers_dev": false,
+	"routes": [
+		// the star: a pattern without one does not match /tm?v2
+		{ "pattern": "arsh.zip/tm*", "zone_name": "arsh.zip" },
+		{ "pattern": "arsh.zip/tm/*", "zone_name": "arsh.zip" }
+	]
+}

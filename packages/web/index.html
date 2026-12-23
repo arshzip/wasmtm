@@ -1,0 +1,382 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <!-- on a phone's home screen: an app of its own, the whole screen (iOS Safari gives a page no fullscreen) -->
+    <link rel="manifest" href="manifest.webmanifest" />
+    <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
+    <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="wasmtm" />
+    <meta name="theme-color" content="#0c1118" />
+    <title>wasmtm</title>
+    <!-- the link preview: public/preview.jpg -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="wasmtm" />
+    <meta property="og:title" content="wasmtm" />
+    <!-- a description of its own, so previews don't take the first words of the page (the game-folder note) -->
+    <meta name="description" content="Racing in the browser" />
+    <meta property="og:description" content="Racing in the browser" />
+    <meta property="og:url" content="https://arsh.zip/tm/" />
+    <meta property="og:image" content="https://arsh.zip/tm/preview.jpg" />
+    <meta property="og:image:type" content="image/jpeg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="A race car at the start line of a map on the moon" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="wasmtm" />
+    <meta name="twitter:description" content="Racing in the browser" />
+    <meta name="twitter:image" content="https://arsh.zip/tm/preview.jpg" />
+    <link rel="stylesheet" href="/src/style.css" />
+  </head>
+  <body>
+    <div id="app"></div>
+
+    <!-- ---- the race ---- -->
+    <div id="hud" hidden>
+      <div id="countdown" hidden></div>
+      <div id="replay-banner" hidden><span class="dot"></span><span id="input-mode"></span></div>
+      <div id="split" hidden>
+        <div id="split-label"></div>
+        <div id="split-time"></div>
+        <div id="split-diff"></div>
+      </div>
+      <div id="result" hidden>
+        <div id="finish"></div>
+        <div id="result-medal"></div>
+        <div id="result-record"></div>
+      </div>
+      <div id="map-info" class="panel">
+        <div id="map-name"></div>
+        <div id="map-author"></div>
+        <table id="medals"></table>
+      </div>
+      <div id="seat" class="panel" hidden>
+        <div id="seat-name"></div>
+        <div id="seat-note"></div>
+      </div>
+      <div id="chrono">
+        <div id="time">0:00.00</div>
+        <div id="chrono-sub"><span id="checkpoints">checkpoints 0</span> <span id="lap"></span></div>
+      </div>
+      <div id="speedo">
+        <div id="speed">0</div>
+        <div id="speed-unit">km/h</div>
+        <div id="speed-track"><div id="speed-bar"></div></div>
+      </div>
+      <!-- watching a run: the replay viewer -->
+      <div id="viewer" hidden>
+        <div class="viewer-line">
+          <span id="viewer-time" class="viewer-time">0:00.00</span>
+          <input id="viewer-seek" type="range" min="0" max="1000" step="1" value="0" aria-label="Where in the run" tabindex="-1" />
+          <span id="viewer-total" class="viewer-total">0:00.00</span>
+          <button id="viewer-race" class="viewer-button viewer-race" type="button" tabindex="-1" title="Race it as a ghost, from the start">Race against it</button>
+          <button id="viewer-drive" class="viewer-button viewer-drive" type="button" tabindex="-1">Drive from here</button>
+        </div>
+        <div class="viewer-line viewer-controls">
+          <div class="viewer-group">
+            <button id="viewer-restart" class="viewer-button" type="button" tabindex="-1" aria-label="From the start (Home)" title="From the start (Home)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5v14M19 5l-10 7 10 7z" /></svg></button>
+            <button id="viewer-back" class="viewer-button" type="button" tabindex="-1" aria-label="Back 5 seconds (J)" title="Back 5 seconds (J)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 6l-7 6 7 6zM20 6l-7 6 7 6z" /></svg></button>
+            <button id="viewer-play" class="viewer-button viewer-play" type="button" tabindex="-1" aria-label="Pause (K)" title="Pause (K)"><svg class="when-playing" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5h4v14H7zM13 5h4v14h-4z" /></svg><svg class="when-paused" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4l13 8-13 8z" /></svg></button>
+            <button id="viewer-forward" class="viewer-button" type="button" tabindex="-1" aria-label="On 5 seconds (L)" title="On 5 seconds (L)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6l7 6-7 6zM13 6l7 6-7 6z" /></svg></button>
+          </div>
+          <div class="viewer-group viewer-choice" role="group" aria-label="Speed ([ and ])">
+            <button class="viewer-pill" type="button" tabindex="-1" data-speed="0.25">¼×</button>
+            <button class="viewer-pill" type="button" tabindex="-1" data-speed="0.5">½×</button>
+            <button class="viewer-pill" type="button" tabindex="-1" data-speed="1">1×</button>
+            <button class="viewer-pill" type="button" tabindex="-1" data-speed="2">2×</button>
+          </div>
+          <div class="viewer-group viewer-choice" role="group" aria-label="Camera (C)">
+            <button class="viewer-pill" type="button" tabindex="-1" data-view="chase">Behind</button>
+            <button class="viewer-pill" type="button" tabindex="-1" data-view="trackside">Trackside</button>
+            <button class="viewer-pill" type="button" tabindex="-1" data-view="car">In the car</button>
+          </div>
+          <div class="viewer-pedals" aria-hidden="true">
+            <span id="viewer-gas" class="viewer-pedal"><i></i><b>Gas</b></span>
+            <span id="viewer-brake" class="viewer-pedal viewer-brake"><i></i><b>Brake</b></span>
+            <span class="viewer-steer"><i id="viewer-steer"></i></span>
+          </div>
+        </div>
+      </div>
+      <div id="corner">
+        <button id="corner-menu" type="button" tabindex="-1" aria-label="Pause menu">Menu <span class="key-keys"><kbd>Esc</kbd></span><span class="pad-keys" data-pad="9"></span></button>
+        <div id="corner-status"><span id="fps"></span><span id="status"></span></div>
+      </div>
+    </div>
+
+    <!-- driving with a finger (touch.ts): steering left, pedals right -->
+    <div id="touch" hidden>
+      <div id="touch-steer"><span class="touch-arrow" data-side="left"></span><span class="touch-arrow" data-side="right"></span></div>
+      <div id="touch-pedals"><span id="touch-brake" class="touch-pedal"></span><span id="touch-gas" class="touch-pedal"></span></div>
+      <button id="touch-respawn" type="button" tabindex="-1" aria-label="Back to the checkpoint"></button>
+    </div>
+    <!-- a finger has no Esc: back from a menu -->
+    <button id="touch-back" type="button" tabindex="-1" aria-label="Back" hidden></button>
+
+    <!-- before a map's first race: the flight over it -->
+    <div id="intro" hidden>
+      <div class="intro-card">
+        <div id="intro-campaign"></div>
+        <div id="intro-name"></div>
+        <div id="intro-author"></div>
+        <table id="intro-medals" class="medal-table"></table>
+      </div>
+      <p class="intro-skip"><span class="key-keys"><kbd>Enter</kbd></span><span class="pad-keys" data-pad="0"></span> Skip</p>
+    </div>
+
+    <!-- after the finish -->
+    <div id="medal-popup" hidden>
+      <div id="medal-popup-title"></div>
+      <div id="medal-popup-coin" class="coin big"><span>TM</span></div>
+      <button id="medal-popup-ok" type="button">Ok <span class="pad-keys" data-pad="0"></span><span class="key-hint">Enter</span></button>
+    </div>
+    <div id="endscreen" hidden>
+      <div class="end-bar end-top">
+        <div id="end-times">
+          <div><span class="end-label">New time</span> <span id="end-new"></span></div>
+          <div><span class="end-label">Best time</span> <span id="end-best"></span></div>
+        </div>
+        <div id="end-coins"></div>
+        <div id="end-map">
+          <div id="end-map-name"></div>
+          <div id="end-map-author"></div>
+        </div>
+      </div>
+      <div class="end-bar end-bottom">
+        <div class="end-left">
+          <button id="end-menu" class="end-button quiet" type="button"><span class="pad-keys" data-pad="9"></span> Menu</button>
+          <button id="end-campaigns" class="end-button quiet" type="button"><span class="pad-keys" data-pad="8"></span> Campaigns <span class="key-hint">Tab</span></button>
+          <div class="end-transport">
+            <button id="end-rewind" type="button" title="watch from the start" aria-label="Watch from the start"><span class="pad-keys" data-pad="4"></span>⏮</button>
+            <button id="end-pause" type="button" title="pause or play" aria-label="Pause or play"><span class="pad-keys" data-pad="2"></span>⏯</button>
+          </div>
+          <button id="end-save" class="end-button quiet" type="button">Save</button>
+        </div>
+        <button id="end-improve" class="end-button" type="button"><span class="pad-keys chosen" data-pad="0"></span><span class="pad-keys" data-pad="1"></span> Improve <span class="key-hint chosen">Enter</span></button>
+        <button id="end-next" class="end-button" type="button"><span class="pad-keys chosen" data-pad="0"></span><span class="pad-keys" data-pad="5"></span> Next map <span class="key-hint">E</span><span class="key-hint chosen">Enter</span></button>
+      </div>
+    </div>
+
+    <!-- ---- the menus (nav.ts): one is shown at a time ---- -->
+    <div id="title" class="screen" hidden>
+      <h1 class="logo">wasm<b>tm</b></h1>
+      <button id="title-go" type="button"><span class="key-keys">Press any key</span><span class="pad-keys">Press any button</span><span class="touch-keys">Tap to start</span></button>
+    </div>
+
+    <div id="home" class="screen" hidden>
+      <p class="logo small">wasm<b>tm</b></p>
+      <nav class="menu-list">
+        <button id="home-continue" type="button"><span>Continue</span><small></small></button>
+        <button id="home-chase" type="button" hidden><span>Next medal</span><small></small></button>
+        <button id="home-campaigns" type="button"><span>Campaigns</span><small></small></button>
+        <button id="home-mine" type="button" hidden><span>My maps</span><small></small></button>
+        <button id="home-hotseat" type="button"><span>Hotseat</span><small>Take turns, 2 to 8 players</small></button>
+        <button id="home-cars" type="button"><span>Cars</span><small></small></button>
+        <button id="home-records" type="button"><span>Records</span><small></small></button>
+        <button id="home-settings" type="button"><span>Settings</span><small></small></button>
+        <button id="home-controls" type="button"><span>Controls</span><small></small></button>
+        <button id="home-about" type="button"><span>About <span class="out-arrow" aria-hidden="true">↗</span></span><small></small></button>
+      </nav>
+      <div class="foot">
+        <span class="key-keys"><kbd>↑</kbd><kbd>↓</kbd> move <kbd>Enter</kbd> choose</span>
+        <span class="pad-keys"><span data-pad="0"></span> choose</span>
+        <button id="home-music" class="foot-button" type="button" aria-pressed="true">Music: on</button>
+        <button id="home-fullscreen" class="foot-button" type="button">Fullscreen</button>
+      </div>
+    </div>
+
+    <div id="picker" class="screen full" hidden>
+      <div class="screen-head">
+        <h2 id="picker-title">Campaigns</h2>
+        <div id="picker-total" class="tally"></div>
+      </div>
+      <div class="picker-body">
+        <div id="picker-series" class="rail" aria-label="Campaigns"></div>
+        <div id="picker-levels"></div>
+        <aside id="picker-detail">
+          <div class="picker-detail-thumb"><img id="picker-thumb" alt="" hidden /></div>
+          <div id="picker-name"></div>
+          <div id="picker-author"></div>
+          <table id="picker-medals" class="medal-table"></table>
+          <p id="picker-remove" hidden><span class="key-keys"><kbd>Del</kbd></span><span class="pad-keys" data-pad="2"></span> remove it from here</p>
+        </aside>
+      </div>
+      <div class="foot">
+        <span class="key-keys"><kbd>←</kbd><kbd>→</kbd><kbd>↑</kbd><kbd>↓</kbd> move <kbd>Q</kbd><kbd>E</kbd> campaign <kbd>Enter</kbd> race <kbd>Esc</kbd> back</span>
+        <span class="pad-keys"><span data-pad="4 5"></span> campaign <span data-pad="0"></span> race <span data-pad="1"></span> back</span>
+      </div>
+    </div>
+
+    <div id="cars" class="screen" hidden>
+      <div class="side-panel">
+        <h2>Cars</h2>
+        <p id="cars-note"></p>
+        <div id="cars-list" class="scroll"></div>
+        <div class="foot">
+          <span class="key-keys"><kbd>↑</kbd><kbd>↓</kbd> move <kbd>Enter</kbd> take it <kbd>Esc</kbd> back</span>
+          <span class="pad-keys"><span data-pad="0"></span> take it <span data-pad="1"></span> back</span>
+        </div>
+      </div>
+    </div>
+
+    <div id="records" class="screen full" hidden>
+      <div class="screen-head">
+        <h2>Records</h2>
+        <div id="records-total" class="tally"></div>
+      </div>
+      <div id="records-list" class="scroll"></div>
+      <div class="foot">
+        <span class="key-keys"><kbd>↑</kbd><kbd>↓</kbd> move <kbd>Enter</kbd> race it again <kbd>Esc</kbd> back</span>
+        <span class="pad-keys"><span data-pad="0"></span> race it again <span data-pad="1"></span> back</span>
+      </div>
+    </div>
+
+    <div id="hotseat" class="screen full" hidden>
+      <div class="screen-head"><h2>Hotseat</h2></div>
+      <div class="scroll">
+        <p class="lead">One map, one controller, in turns. Everyone gets the same number of tries and the best run counts.</p>
+        <div id="hotseat-rows" class="form"></div>
+      </div>
+      <div class="foot">
+        <span class="key-keys"><kbd>↑</kbd><kbd>↓</kbd> move <kbd>←</kbd><kbd>→</kbd> change <kbd>Esc</kbd> back</span>
+        <span class="pad-keys"><span data-pad="0"></span> choose <span data-pad="1"></span> back</span>
+      </div>
+    </div>
+
+    <div id="turn" class="screen shade" hidden>
+      <div class="box wide">
+        <p id="turn-last"></p>
+        <h2 id="turn-name"></h2>
+        <p id="turn-note"></p>
+        <ol id="turn-table" class="standings"></ol>
+        <button id="turn-go" class="menu-button" type="button"></button>
+      </div>
+    </div>
+
+    <div id="standings" class="screen shade" hidden>
+      <div class="box wide">
+        <p id="standings-map"></p>
+        <h2 id="standings-title"></h2>
+        <ol id="standings-table" class="standings"></ol>
+        <button id="standings-again" class="menu-button" type="button">Same map again</button>
+        <button id="standings-next" class="menu-button" type="button">Next map</button>
+        <button id="standings-menu" class="menu-button" type="button">Main menu</button>
+      </div>
+    </div>
+
+    <!-- the run shown at the end, saved (main.ts) -->
+    <div id="save" class="screen shade" hidden>
+      <div class="box">
+        <h2>Save this run</h2>
+        <button id="save-replay" class="menu-button" type="button">Replay <small>.Replay.Gbx, for the game</small></button>
+        <button id="save-video-480" class="menu-button" type="button">Video 480p</button>
+        <button id="save-video-720" class="menu-button" type="button">Video 720p</button>
+        <button id="save-video-1080" class="menu-button" type="button">Video 1080p</button>
+        <p id="save-video-note" class="save-note">Each video carries this run inside it. Drop the video back on wasmtm, or add it under My maps, and the run plays again.</p>
+        <p id="save-no-video" class="save-note" hidden>This browser cannot make videos</p>
+        <button id="save-back" class="menu-button" type="button">Back</button>
+      </div>
+    </div>
+
+    <!-- a video being made -->
+    <div id="film" class="screen shade" hidden>
+      <div class="box">
+        <h2>Making the video</h2>
+        <p id="film-label" class="save-note"></p>
+        <div class="film-track"><div id="film-bar"></div></div>
+        <button id="film-cancel" class="menu-button" type="button">Cancel</button>
+      </div>
+    </div>
+
+    <div id="pause" class="screen shade" hidden>
+      <div class="box">
+        <h2>Paused</h2>
+        <button id="pause-resume" class="menu-button" type="button">Resume</button>
+        <button id="pause-restart" class="menu-button" type="button">Restart</button>
+        <button id="pause-maps" class="menu-button" type="button">Choose a map</button>
+        <button id="pause-settings" class="menu-button" type="button">Settings</button>
+        <button id="pause-controls" class="menu-button" type="button">Controls</button>
+        <button id="pause-fullscreen" class="menu-button" type="button">Fullscreen</button>
+        <button id="pause-home" class="menu-button" type="button">Main menu</button>
+        <div class="foot">
+          <span class="key-keys"><kbd>↑</kbd><kbd>↓</kbd> move <kbd>Enter</kbd> choose <kbd>Esc</kbd> resume</span>
+          <span class="pad-keys"><span data-pad="0"></span> choose <span data-pad="9"></span> resume</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- its rows are made in settings-ui.ts -->
+    <div id="settings" class="screen shade" hidden>
+      <div class="sheet" role="dialog" aria-label="Settings">
+        <h2>Settings</h2>
+        <div id="settings-rows" class="scroll"></div>
+        <div class="foot">
+          <span class="key-keys"><kbd>←</kbd><kbd>→</kbd> change <kbd>Q</kbd><kbd>E</kbd> section <kbd>Esc</kbd> back</span>
+          <span class="pad-keys"><span data-pad="4 5"></span> section <span data-pad="0"></span> choose <span data-pad="1"></span> back</span>
+        </div>
+      </div>
+    </div>
+
+    <div id="controls" class="screen shade" hidden>
+      <div class="sheet">
+        <h2>Controls</h2>
+        <div class="scroll">
+          <dl class="keys pad-keys">
+            <dt data-pad-action="accelerate"></dt><dd>Accelerate (a trigger counts from a third of its travel)</dd>
+            <dt data-pad-action="brake"></dt><dd>Brake and reverse</dd>
+            <dt><b class="pad-key">L stick</b> <b class="pad-key">D-pad</b></dt><dd>Steer</dd>
+            <dt data-pad-action="respawn"></dt><dd>Back to the last checkpoint, as you took it</dd>
+            <dt data-pad-action="restart"></dt><dd>Restart</dd>
+            <dt data-pad-action="ghost"></dt><dd>Ghost: your best, the author, off</dd>
+            <dt data-pad-action="horn"></dt><dd>Horn</dd>
+            <dt data-pad="9"></dt><dd>Pause</dd>
+            <dt data-pad="8"></dt><dd>Choose a map</dd>
+          </dl>
+          <dl class="keys key-keys">
+            <dt data-keys="accelerate"></dt><dd>Accelerate</dd>
+            <dt data-keys="brake"></dt><dd>Brake and reverse</dd>
+            <dt data-keys="left right"></dt><dd>Steer</dd>
+            <dt data-keys="respawn"></dt><dd>Back to the last checkpoint, as you took it</dd>
+            <dt data-keys="restart"></dt><dd>Restart</dd>
+            <dt><kbd>Esc</kbd></dt><dd>Pause</dd>
+            <dt><kbd>Tab</kbd></dt><dd>Choose a map</dd>
+            <dt data-keys="replay"></dt><dd>Watch the author's run</dd>
+            <dt data-keys="ghost"></dt><dd>Ghost: your best, the author, off</dd>
+            <dt data-keys="mouse"></dt><dd>Steer with the mouse</dd>
+            <dt data-keys="mute horn engine"></dt><dd>Sound off, horn, engine sound</dd>
+            <dt data-keys="fps collision"></dt><dd>Frame rate, collision view</dd>
+          </dl>
+          <p class="help-note">Change any of them in the settings. Gamepads, keyboard and mouse work side by side.</p>
+        </div>
+        <button id="controls-back" class="menu-button" type="button">Back</button>
+      </div>
+    </div>
+
+    <!-- ---- over everything ---- -->
+    <div id="loading">
+      <img id="loading-back" alt="" hidden />
+      <div class="loading-card">
+        <div class="loading-thumb"><img id="loading-thumb" alt="" hidden /></div>
+        <div class="loading-text">
+          <p class="logo small">wasm<b>tm</b></p>
+          <h2 id="loading-title">Loading</h2>
+          <p id="loading-author"></p>
+          <table id="loading-medals" class="medal-table"></table>
+          <div id="loading-progress"><div id="loading-bar"></div></div>
+          <p id="loading-label"></p>
+          <p id="error" role="alert" hidden></p>
+          <div id="error-actions" hidden>
+            <button id="error-retry" class="error-button" type="button"><span class="pad-keys" data-pad="0"></span> Try again</button>
+            <button id="error-maps" class="error-button" type="button"><span class="pad-keys" data-pad="1"></span> Choose a map</button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div id="notice" role="status" hidden></div>
+    <div id="curtain" aria-hidden="true"></div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

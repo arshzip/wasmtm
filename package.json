@@ -1,0 +1,22 @@
+{
+  "name": "wasmtm",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "packages/web"
+  ],
+  "scripts": {
+    "build:kits": "node tools/maps/kits.mjs",
+    "build:wasm": "tools/build-wasm.sh",
+    "test": "npm run test:units && node tests/replay-parity.mjs && node tests/memfs-replay.mjs && node tests/partial-packs.mjs && node tests/visuals.mjs && node tests/game-worker.mjs",
+    "dev": "npm --workspace packages/web run dev",
+    "build": "npm --workspace packages/web run build",
+    "test:units": "node tests/units.mjs",
+    "test:tas": "node tests/tas.mjs",
+    "test:page": "node tests/page.mjs",
+    "test:browser": "node tests/browser.mjs",
+    "serve": "node tools/serve.mjs",
+    "build:site": "node tools/build-site.mjs",
+    "deploy:site": "npm run build:site && npx --yes wrangler@4 deploy"
+  }
+}
